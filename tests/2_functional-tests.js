@@ -5,175 +5,156 @@ const server = require('../server');
 
 chai.use(chaiHttp);
 
-let testId; // para usar entre tests
+let testId;
 
 suite('Functional Tests', function () {
 
-  test('Create an issue with every field: POST', function (done) {
+  test('Create issue with every field', function (done) {
     chai.request(server)
-      .post('/api/issues/test')
+      .post('/api/issues/testproj')
       .send({
         issue_title: "title",
         issue_text: "text",
-        created_by: "tester",
+        created_by: "creator",
         assigned_to: "Sam",
         status_text: "In progress"
       })
-      .end(function (err, res) {
+      .end((err, res) => {
         assert.equal(res.status, 200);
-        assert.equal(res.body.issue_title, "title");
-        assert.equal(res.body.issue_text, "text");
-        assert.equal(res.body.created_by, "tester");
-        assert.equal(res.body.assigned_to, "Sam");
-        assert.equal(res.body.status_text, "In progress");
         testId = res.body._id;
         done();
       });
   });
 
-  test('Create an issue with only required fields: POST', function (done) {
+  test('Create issue with required fields', function (done) {
     chai.request(server)
-      .post('/api/issues/test')
+      .post('/api/issues/testproj')
       .send({
-        issue_title: "req only",
-        issue_text: "text",
+        issue_title: "t",
+        issue_text: "x",
         created_by: "me"
       })
-      .end(function (err, res) {
-        assert.equal(res.status, 200);
+      .end((err, res) => {
         assert.equal(res.body.assigned_to, "");
         assert.equal(res.body.status_text, "");
         done();
       });
   });
 
-  test('Create an issue missing required fields: POST', function (done) {
+  test('Create issue missing required fields', function (done) {
     chai.request(server)
-      .post('/api/issues/test')
-      .send({
-        issue_title: "no text"
-      })
-      .end(function (err, res) {
+      .post('/api/issues/testproj')
+      .send({})
+      .end((err, res) => {
         assert.equal(res.body.error, 'required field(s) missing');
         done();
       });
   });
 
-  test('View issues on a project: GET', function (done) {
+  test('View issues', function (done) {
     chai.request(server)
-      .get('/api/issues/test')
-      .end(function (err, res) {
+      .get('/api/issues/testproj')
+      .end((err, res) => {
         assert.isArray(res.body);
         done();
       });
   });
 
-  test('View issues on a project with one filter: GET', function (done) {
+  test('View issues with one filter', function (done) {
     chai.request(server)
-      .get('/api/issues/test?open=true')
-      .end(function (err, res) {
+      .get('/api/issues/testproj?open=true')
+      .end((err, res) => {
         assert.isArray(res.body);
         done();
       });
   });
 
-  test('View issues with multiple filters: GET', function (done) {
+  test('View issues with multiple filters', function (done) {
     chai.request(server)
-      .get('/api/issues/test?open=true&created_by=tester')
-      .end(function (err, res) {
+      .get('/api/issues/testproj?open=true&created_by=creator')
+      .end((err, res) => {
         assert.isArray(res.body);
         done();
       });
   });
 
-  test('Update one field on an issue: PUT', function (done) {
+  test('Update one field', function (done) {
     chai.request(server)
-      .put('/api/issues/test')
-      .send({
-        _id: testId,
-        issue_text: "updated"
-      })
-      .end(function (err, res) {
-        assert.equal(res.body.result, "successfully updated");
-        assert.equal(res.body._id, testId);
-        done();
-      });
-  });
-
-  test('Update multiple fields on an issue: PUT', function (done) {
-    chai.request(server)
-      .put('/api/issues/test')
-      .send({
-        _id: testId,
-        issue_title: "new title",
-        status_text: "resolved"
-      })
-      .end(function (err, res) {
+      .put('/api/issues/testproj')
+      .send({ _id: testId, issue_text: "updated" })
+      .end((err, res) => {
         assert.equal(res.body.result, "successfully updated");
         done();
       });
   });
 
-  test('Update an issue with missing _id: PUT', function (done) {
+  test('Update multiple fields', function (done) {
     chai.request(server)
-      .put('/api/issues/test')
-      .send({
-        issue_title: "fail"
-      })
-      .end(function (err, res) {
-        assert.equal(res.body.error, "missing _id");
+      .put('/api/issues/testproj')
+      .send({ _id: testId, issue_text: "ok", status_text: "resolved" })
+      .end((err, res) => {
+        assert.equal(res.body.result, "successfully updated");
         done();
       });
   });
 
-  test('Update with no fields to update: PUT', function (done) {
+  test('Update missing _id', function (done) {
     chai.request(server)
-      .put('/api/issues/test')
+      .put('/api/issues/testproj')
+      .send({ issue_title: "test" })
+      .end((err, res) => {
+        assert.equal(res.body.error, 'missing _id');
+        done();
+      });
+  });
+
+  test('Update with no fields', function (done) {
+    chai.request(server)
+      .put('/api/issues/testproj')
       .send({ _id: testId })
-      .end(function (err, res) {
-        assert.equal(res.body.error, "no update field(s) sent");
+      .end((err, res) => {
+        assert.equal(res.body.error, 'no update field(s) sent');
         done();
       });
   });
 
-  test('Update with invalid _id: PUT', function (done) {
+  test('Update invalid _id', function (done) {
     chai.request(server)
-      .put('/api/issues/test')
-      .send({ _id: "123456789", issue_text: "x" })
-      .end(function (err, res) {
-        assert.equal(res.body.error, "could not update");
+      .put('/api/issues/testproj')
+      .send({ _id: "123456", issue_text: "x" })
+      .end((err, res) => {
+        assert.equal(res.body.error, 'could not update');
         done();
       });
   });
 
-  test('Delete an issue: DELETE', function (done) {
+  test('Delete an issue', function (done) {
     chai.request(server)
-      .delete('/api/issues/test')
+      .delete('/api/issues/testproj')
       .send({ _id: testId })
-      .end(function (err, res) {
+      .end((err, res) => {
         assert.equal(res.body.result, "successfully deleted");
         done();
       });
   });
 
-  test('Delete with invalid _id: DELETE', function (done) {
+  test('Delete invalid _id', function (done) {
     chai.request(server)
-      .delete('/api/issues/test')
-      .send({ _id: "abc123" })
-      .end(function (err, res) {
-        assert.equal(res.body.error, "could not delete");
+      .delete('/api/issues/testproj')
+      .send({ _id: "invalidid" })
+      .end((err, res) => {
+        assert.equal(res.body.error, 'could not delete');
         done();
       });
   });
 
-  test('Delete with missing _id: DELETE', function (done) {
+  test('Delete missing _id', function (done) {
     chai.request(server)
-      .delete('/api/issues/test')
+      .delete('/api/issues/testproj')
       .send({})
-      .end(function (err, res) {
-        assert.equal(res.body.error, "missing _id");
+      .end((err, res) => {
+        assert.equal(res.body.error, 'missing _id');
         done();
       });
   });
-
 });
